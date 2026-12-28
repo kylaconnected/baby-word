@@ -145,6 +145,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .banner b{font-weight:400;color:var(--btn)}
 .bubbles{display:flex;flex-direction:column;gap:8px;margin-top:2px}
 .bubbles:not(:has(.bubble:not([hidden]))){display:none}
+.bubbles.top{margin:0 0 10px}
 .bubble{position:relative;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 36px 10px 14px;font-size:.8rem;line-height:1.5;animation:bubIn .25s ease-out}
 .bubble p{margin:0}
 .bubble b{font-weight:400;color:var(--btn)}
@@ -284,6 +285,17 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
     <button class="linkbtn" id="childLink" type="button">아기 이름·생일 설정</button>
   </header>
 
+  <!-- 업데이트 소식·새 버전 알림: 타이틀 바로 아래, 모든 탭에서 보임 -->
+  <div class="bubbles top" id="topBubbles">
+      <div class="bubble" id="newVerBubble" hidden role="status">
+        <p><b>새 버전이 나왔어요.</b> 기록은 그대로 두고 화면만 새로 불러와요. <button type="button" class="go" id="newVerGo">지금 새로고침</button></p>
+      </div>
+      <div class="bubble" id="updateBubble" hidden role="status">
+        <p><span class="tag-b">업데이트 소식</span><span id="updateText"></span> <button type="button" class="go" id="updateMore">자세히</button></p>
+        <button type="button" class="x" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
+      </div>
+  </div>
+
   <div class="tabs" role="tablist">
     <button role="tab" id="tabLog" aria-selected="true" type="button">기록</button>
     <button role="tab" id="tabList" aria-selected="false" type="button">목록</button>
@@ -325,13 +337,6 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
     <button type="button" class="recent" id="recent" hidden></button>
     <p class="notice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>기록과 녹음은 이 기기에만 저장되고, 서버나 다른 곳으로 전송되지 않아요. 로그인도 필요 없어요.</span></p>
     <div class="bubbles" id="bubbles">
-      <div class="bubble" id="newVerBubble" hidden role="status">
-        <p><b>새 버전이 나왔어요.</b> 기록은 그대로 두고 화면만 새로 불러와요. <button type="button" class="go" id="newVerGo">지금 새로고침</button></p>
-      </div>
-      <div class="bubble" id="updateBubble" hidden role="status">
-        <p><span class="tag-b">업데이트 소식</span><span id="updateText"></span> <button type="button" class="go" id="updateMore">자세히</button></p>
-        <button type="button" class="x" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
-      </div>
       <div class="bubble" id="installBanner" hidden role="status">
         <p id="installText"></p>
         <button type="button" class="x" id="installClose" aria-label="홈 화면 추가 안내 닫기">✕</button>
