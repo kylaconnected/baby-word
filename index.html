@@ -111,12 +111,14 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .add .row{gap:8px}
 .badge{font-size:.8rem;background:var(--field);color:var(--ink);border-radius:999px;padding:1px 9px}
 
-.sortbar{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:nowrap}
-.sortbar select{flex:1;min-width:0}
-.sortbar .sorttog{flex:none}
-.sortbar .lbl{font-size:.8rem;color:var(--muted)}
-.sortbar .lbl:not(:first-child){margin-left:8px}
-.sortbar select{height:auto;border:0;border-radius:999px;padding:7px 26px 7px 12px;font-size:.85rem;background-color:var(--field);color:var(--btn);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%}
+/* 분류/정렬 줄과 검색/보기 줄을 같은 칸 구성으로 맞춤: [라벨][입력칸][라벨][토글] */
+.sortbar,.listtools{display:grid;grid-template-columns:auto minmax(0,1fr) auto 7.4rem;align-items:center;column-gap:6px;margin-top:10px}
+.sortbar .lbl,.listtools .lbl{font-size:.8rem;color:var(--muted);min-width:2.2em}
+.sortbar .lbl:not(:first-child),.listtools .lbl:not(:first-child){margin-left:4px}
+.sortbar select{width:100%;min-width:0;height:38px}
+.sortbar .viewtog,.listtools .viewtog{width:100%;box-sizing:border-box}
+.sortbar .viewtog button,.listtools .viewtog button{flex:1;padding:6px 0}
+.sortbar select{border:0;border-radius:999px;padding:7px 26px 7px 12px;font-size:.85rem;background-color:var(--field);color:var(--btn);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%}
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--field);border-radius:999px;padding:4px;gap:4px}
 .filters button{border:0;background:none;border-radius:999px;padding:7px 4px;cursor:pointer;font-size:.9rem;color:var(--muted);white-space:nowrap}
 .filters button[aria-pressed="true"]{background:var(--paper);color:var(--btn);box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -161,8 +163,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .banner button.go{color:var(--btn);text-decoration:underline;text-underline-offset:3px}
 .listmeta{display:flex;justify-content:flex-end;font-size:.88rem;color:var(--muted);padding:6px 4px 0}
 
-.listtools{display:flex;gap:8px;align-items:center;margin-top:10px}
-.listtools input{flex:1;min-width:0;height:38px;border:1.5px solid transparent;background:var(--field);border-radius:999px;padding:0 14px;font-size:16px}
+.listtools input{width:100%;box-sizing:border-box;min-width:0;height:38px;border:1.5px solid transparent;background:var(--field);border-radius:999px;padding:0 14px;font-size:16px}
 .listtools input:focus{border-color:var(--btn);outline:none}
 .viewtog{display:flex;background:var(--field);border-radius:999px;padding:3px;gap:2px;flex:none}
 .viewtog button{border:0;background:none;border-radius:999px;padding:6px 11px;font-size:.85rem;color:var(--muted);cursor:pointer}
@@ -356,7 +357,9 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
         </div>
       </div>
       <div class="listtools">
-        <input type="search" id="q" placeholder="단어·뜻·반응·메모 검색" aria-label="단어 검색" autocomplete="off">
+        <span class="lbl">검색</span>
+        <input type="search" id="q" placeholder="단어·뜻·반응" aria-label="단어 검색" autocomplete="off">
+        <span class="lbl">보기</span>
         <div class="viewtog" role="group" aria-label="보기 방식">
           <button type="button" data-v="line" aria-pressed="true">한 줄</button>
           <button type="button" data-v="card" aria-pressed="false">카드</button>
