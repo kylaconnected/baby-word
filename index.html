@@ -225,7 +225,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .catgrid .catcell[aria-expanded="true"]{color:var(--btn);border-bottom-color:var(--btn)}
 .wordcloud.capped{max-height:200px;overflow-y:auto;overscroll-behavior:contain}
 .changelog{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.changelog li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.changelog li{display:grid;grid-template-columns:3.2em 1fr;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
 .changelog li:first-child{border-top:0;padding-top:2px}
 .changelog .d{font-size:.85rem;color:var(--btn);padding-top:2px;white-space:nowrap;display:flex;flex-direction:column;line-height:1.3}
 .changelog .d small{font-size:.75rem;color:var(--muted)}
@@ -466,7 +466,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
 
     <section class="setpage" data-page="updates" data-title="업데이트 소식" hidden>
     <div class="panel" id="logPanel">
-      <p class="small muted" style="margin:0">보내주신 의견 중 반영된 내용을 여기에 알려드려요.</p>
+      <p class="small muted" style="margin:0">새로 바뀐 내용과 보내주신 의견 중 반영된 내용을 알려드려요. 화면이 그대로라면 앱을 껐다가 다시 켜 주세요.</p>
       <ul class="changelog" id="changelog"></ul>
       <button type="button" class="linkbtn" id="logMore" hidden>이전 소식 더 보기</button>
     </div>
@@ -1083,6 +1083,14 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
   // 규칙: 1.x.y — 세 번째 자리 = 작은 수정, 두 번째 자리 = 기능 추가·사용 흐름 변경, 첫 자리 = 저장 방식 등 큰 변경
   // 새 버전을 낼 때 맨 위에 한 덩어리를 추가하면 소식 카드·설정의 버전 표시가 함께 바뀜
   const CHANGELOG = [
+    {ver:"1.3", date:"2026-12-28", items:[
+      {text:"단어가 많아져도 목록이 길어지지 않아요. 처음부터 한 줄 보기로 보여주고, 분류별로 묶어서 접고 펼 수 있어요.", fromFeedback:true},
+      {text:"목록에서 분류를 골라 볼 수 있어요. 처음엔 첫 분류만 보이고, '전체 분류'를 고르면 모두 펼쳐져요. 날짜별 정렬과 검색도 할 수 있어요."},
+      {text:"요약 탭에서 분류를 누르면 그 분류의 단어가 펼쳐져요. 두 단어 붙여 말한 예는 6개까지 보여주고, 나머지는 '전체 보기'로 볼 수 있어요.", fromFeedback:true},
+      {text:"알아들어요는 '알아들은 말'과 '아기 반응'으로 기록해요. 예: 빠방 → 창밖 자동차를 가리킴. 나중에 같은 말을 하면 한 단어로 이어져요."},
+      {text:"업데이트 소식이 화면 맨 위에 보이고, 설정 맨 아래에서 앱 버전을 확인할 수 있어요."},
+      {text:"화면이 예전 그대로라면 앱을 완전히 껐다가 다시 켜 주세요. 홈 화면에 추가한 앱은 껐다 켜야 새 버전이 반영돼요."},
+    ]},
     {ver:"1.2", date:"2026-11-07", items:[
       {text:"목소리 녹음을 최대 1분까지 할 수 있어요. 아기가 말할 때까지 기다리며 녹음해 두세요.", fromFeedback:true},
       {text:"설정이 새로워졌어요. 오른쪽 위 톱니바퀴에서 홈 화면 추가, 아기 정보, 백업, 의견 보내기를 한곳에서 찾을 수 있어요."},
