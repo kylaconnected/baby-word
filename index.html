@@ -217,7 +217,9 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .wordcloud{display:flex;flex-wrap:wrap;gap:8px}
 .wordcloud span{background:var(--field);border-radius:999px;padding:4px 12px;font-size:.98rem}
 .catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 16px}
-.catgrid div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 2px;font-size:.98rem}
+.catgrid .catcell{display:flex;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;padding:7px 2px;font:inherit;font-size:.95rem;color:var(--ink);cursor:pointer;text-align:left}
+.catgrid .catcell[aria-expanded="true"]{color:var(--btn);border-bottom-color:var(--btn)}
+.wordcloud.capped{max-height:200px;overflow-y:auto;overscroll-behavior:contain}
 .changelog{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .changelog li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
 .changelog li:first-child{border-top:0;padding-top:2px}
@@ -377,8 +379,10 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
       </div>
       <p class="small muted" id="statHint" style="margin:-4px 0 0">숫자를 누르면 단어가 펼쳐져요.</p>
       <div class="statlist" id="statList" hidden><h3 id="statTitle" style="margin-bottom:8px"></h3><div class="wordcloud" id="statWords"></div></div>
-      <div><h3 style="margin-bottom:8px">분류별 말하는 단어 수</h3><div class="catgrid num" id="catCounts"></div></div>
-      <div><h3 style="margin-bottom:8px">두 단어 붙여 말한 예</h3><div class="wordcloud" id="phrases"></div>
+      <div><h3 style="margin-bottom:4px">분류별 말하는 단어 수</h3><p class="small muted" style="margin:0 0 8px">분류를 누르면 단어가 펼쳐져요.</p><div class="catgrid num" id="catCounts"></div>
+        <div class="statlist" id="catBox" hidden style="margin-top:8px"><div class="wordcloud" id="catWords"></div></div></div>
+      <div><h3 style="margin-bottom:8px">두 단어 붙여 말한 예 <span class="muted small num" id="phrCount"></span></h3><div class="wordcloud" id="phrases"></div>
+        <button type="button" class="morelink" id="phrMore" hidden></button>
 </div>
     </div>
 
@@ -733,7 +737,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
     if(need) $("backupText").innerHTML = days===null ? "단어가 <b>"+words.length+"개</b> 쌓였어요. 기기에만 저장되니 백업 파일을 한 번 받아두세요." : "마지막 백업 후 <b>"+days+"일</b>이 지났어요.";
   }
 
-  let statSets={}, statOpen="";
+  let statSets={}, statOpen="", catOpen="", phrOpen=false;
   function drawStat(){
     document.querySelectorAll(".stat[data-set]").forEach(b=>b.setAttribute("aria-expanded", b.dataset.set===statOpen));
     const box=$("statList");
@@ -765,10 +769,21 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
       new:{title:"최근 30일 새로 말한 단어 "+recent.length+"개", list:byDate(recent,"say")},
     };
     drawStat();
-    cloud($("phrases"), phrases, "아직 없음");
+    // 두 단어 말: 6개까지만 보이고 나머지는 '전체 보기'로 그 자리에서 펼침
+    const PHR_MAX=6;
+    $("phrCount").textContent = phrases.length ? phrases.length+"개" : "";
+    cloud($("phrases"), phrOpen ? phrases : phrases.slice(0,PHR_MAX), "아직 없음");
+    $("phrases").classList.toggle("capped", phrOpen);
+    $("phrMore").hidden = phrases.length<=PHR_MAX;
+    $("phrMore").textContent = phrOpen ? "접기" : "전체 "+phrases.length+"개 보기";
+    // 분류별: 누르면 그 분류의 말하는 단어가 아래에 펼쳐짐
     const counts = CATS.map(c=>[c, say.filter(w=>w.cat===c).length]).filter(x=>x[1]>0);
     const none = say.filter(w=>!w.cat).length; if(none) counts.push(["분류 없음", none]);
-    $("catCounts").innerHTML = counts.length ? counts.map(([c,n])=>'<div><span>'+c+'</span><span>'+n+'</span></div>').join("") : '<span class="muted small">아직 없음</span>';
+    if(catOpen && !counts.some(([c])=>c===catOpen)) catOpen="";
+    $("catCounts").innerHTML = counts.length ? counts.map(([c,n])=>'<button type="button" class="catcell" data-c="'+c+'" aria-expanded="'+(catOpen===c)+'"><span><i class="gdot" style="--c:'+(c==="분류 없음"?"var(--muted)":catColor(c))+'"></i>'+c+'</span><span>'+n+'</span></button>').join("") : '<span class="muted small">아직 없음</span>';
+    $("catCounts").querySelectorAll(".catcell").forEach(b=>b.onclick=()=>{ catOpen = catOpen===b.dataset.c ? "" : b.dataset.c; renderSummary(); });
+    $("catBox").hidden = !catOpen;
+    if(catOpen){ const list=say.filter(w=> catOpen==="분류 없음" ? !w.cat : w.cat===catOpen).sort((a,b)=>a.say.localeCompare(b.say)); cloud($("catWords"), list, "아직 없음"); }
     const lines=[
       (child.name||"아기")+(age?" ("+age+")":"")+" · "+fmt(t)+" 기준",
       "말하는 단어: "+say.length+"개"+(say.length?" — "+say.map(w=>w.word).join(", "):""),
@@ -892,6 +907,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
     document.addEventListener("touchend",end,{passive:true});
     document.addEventListener("touchcancel",()=>{ if(active&&view) setX(0,true); active=false; },{passive:true});
   })();
+  $("phrMore").onclick=()=>{ phrOpen=!phrOpen; renderSummary(); };
   $("tabLog").onclick=()=>tab("log",ORDER.indexOf(cur)>0?-1:0); $("tabList").onclick=()=>tab("list",cur==="log"?1:cur==="sum"?-1:0); $("tabSum").onclick=()=>tab("sum",cur==="sum"?0:1);
   $("recent").onclick=()=>tab("list",1);
   function showList(f){ filter=f; catFilter="";
