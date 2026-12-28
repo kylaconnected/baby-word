@@ -111,7 +111,9 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .add .row{gap:8px}
 .badge{font-size:.8rem;background:var(--field);color:var(--ink);border-radius:999px;padding:1px 9px}
 
-.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--field);border-radius:999px;padding:4px;gap:4px}
+.sortbar{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+.sortbar .lbl{font-size:.8rem;color:var(--muted)}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--field);border-radius:999px;padding:4px;gap:4px}
 .filters button{border:0;background:none;border-radius:999px;padding:7px 4px;cursor:pointer;font-size:.9rem;color:var(--muted);white-space:nowrap}
 .filters button[aria-pressed="true"]{background:var(--paper);color:var(--btn);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .filters select{height:auto;border:0;border-radius:999px;padding:7px 22px 7px 10px;font-size:.9rem;color:var(--muted);background-color:transparent;background-position:calc(100% - 13px) 50%,calc(100% - 8px) 50%;text-overflow:ellipsis}
@@ -167,6 +169,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .group{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:var(--muted)}
 .group .gcount{display:inline-flex;align-items:center;gap:8px;font-size:.82rem}
 .gchev{width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin-top:-3px;transition:transform .15s}
+.gdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}
 .group[aria-expanded="true"] .gchev{transform:rotate(-135deg);margin-top:3px}
 .cards.line .card{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 8px;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:none;padding:10px 0}
 .cards.line .group+.card{border-top:0}
@@ -336,14 +339,21 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
         <button type="button" data-f="all" aria-pressed="true">전체</button>
         <button type="button" data-f="say" aria-pressed="false">말함</button>
         <button type="button" data-f="und" aria-pressed="false">알아들어요</button>
-        <select id="catFilter" aria-label="분류로 보기"></select>
       </div>
-      <div class="listtools">
-        <input type="search" id="q" placeholder="단어·뜻·메모 검색" aria-label="단어 검색" autocomplete="off">
+      <div class="sortbar">
+        <span class="lbl">정렬</span>
+        <div class="viewtog sorttog" role="group" aria-label="정렬 방식">
+          <button type="button" data-s="cat" aria-pressed="true">분류별</button>
+          <button type="button" data-s="date" aria-pressed="false">날짜별</button>
+        </div>
+        <span class="lbl" style="margin-left:auto">보기</span>
         <div class="viewtog" role="group" aria-label="보기 방식">
           <button type="button" data-v="line" aria-pressed="true">한 줄</button>
           <button type="button" data-v="card" aria-pressed="false">카드</button>
         </div>
+      </div>
+      <div class="listtools">
+        <input type="search" id="q" placeholder="단어·뜻·메모 검색" aria-label="단어 검색" autocomplete="off">
       </div>
       <div class="listmeta num" id="listCount"></div>
       <div class="cards" id="list"></div>
@@ -618,8 +628,6 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
   const catOpts = '<option value="">선택 안 함</option>'+CATS.map(c=>'<option>'+c+'</option>').join("");
   $("inCat").innerHTML = catOpts.replace(">선택 안 함<",">분류 (선택)<"); $("edCat").innerHTML = catOpts;
   $("inCat").onchange = e => { inCat = e.target.value; };
-  $("catFilter").innerHTML = '<option value="">분류</option>'+CATS.map(c=>'<option>'+c+'</option>').join("")+'<option value="__none">분류 없음</option>';
-  $("catFilter").onchange = e => { catFilter=e.target.value; e.target.classList.toggle("on", !!catFilter); render(); };
 
   function updateBadge(){}
 
@@ -633,19 +641,25 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
       .filter(w => filter==="all" || (filter==="say" ? !!w.say : (!w.say && !!w.und)))
       .filter(w => !catFilter || (catFilter==="__none" ? !w.cat : w.cat===catFilter))
       .filter(w => !query || [w.word,w.pron,w.memo].some(x=>x && x.toLowerCase().includes(query)))
-      .sort((a,b)=> (isBefore(a)-isBefore(b)) || latest(b).localeCompare(latest(a)) || a.word.localeCompare(b.word,"ko"));
+      .sort((a,b)=> sortMode==="cat"
+        ? (catIdx(a)-catIdx(b)) || latest(b).localeCompare(latest(a)) || a.word.localeCompare(b.word,"ko")
+        : (isBefore(a)-isBefore(b)) || latest(b).localeCompare(latest(a)) || a.word.localeCompare(b.word,"ko"));
     $("listCount").textContent = shown.length+"개 단어";
     const list=$("list"); list.innerHTML="";
     const v = viewMode || "line";   // 기본값: 한 줄 보기
     list.classList.toggle("line", v==="line");
-    document.querySelectorAll(".viewtog button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===v));
+    document.querySelectorAll(".viewtog button[data-v]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===v));
+    document.querySelectorAll(".sorttog button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.s===sortMode));
     if(!words.length){
       list.innerHTML = '<div class="empty"><div class="big">첫 단어를 기다리는 중</div><div class="small muted">처음이라면 ‘이미 하던 말’에 체크하고, 지금 하는 말부터 한꺼번에 적어두세요.</div></div>';
       return renderSummary();
     }
     if(!shown.length){ list.innerHTML='<div class="empty small muted">'+(query?'‘'+esc(query)+'’에 맞는 단어가 없어요.':'이 조건에 맞는 단어가 없어요.')+'</div>'; return renderSummary(); }
     let lastGroup="";
-    const grpOf = w => isBefore(w) ? "before" : latest(w).slice(0,7);
+    const grpOf = w => sortMode==="cat" ? (w.cat||"__none") : (isBefore(w) ? "before" : latest(w).slice(0,7));
+    const grpLabel = g => sortMode==="cat"
+      ? '<i class="gdot" style="--c:'+(g==="__none"?"var(--muted)":catColor(g))+'"></i>'+(g==="__none"?"분류 없음":esc(g))
+      : (g==="before" ? "기록 시작 전부터 하던 말" : (+g.slice(0,4))+"년 "+(+g.slice(5,7))+"월");
     const counts = {}; shown.forEach(w=>{ const g=grpOf(w); counts[g]=(counts[g]||0)+1; });
     const groups = Object.keys(counts);
     // 단어가 많으면 가장 최근 달만 펼쳐두고 나머지는 접어둠 (검색 중에는 모두 펼침)
@@ -654,7 +668,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
       const grp = grpOf(w);
       const isOpen = !!query || openGroups.has(grp);
       if(grp!==lastGroup){ lastGroup=grp; const h=document.createElement("button"); h.type="button"; h.className="group num"; h.setAttribute("aria-expanded", isOpen);
-        h.innerHTML = '<span>'+(grp==="before" ? "기록 시작 전부터 하던 말" : (+grp.slice(0,4))+"년 "+(+grp.slice(5,7))+"월")+'</span><span class="gcount">'+counts[grp]+'개<i class="gchev" aria-hidden="true"></i></span>';
+        h.innerHTML = '<span>'+grpLabel(grp)+'</span><span class="gcount">'+counts[grp]+'개<i class="gchev" aria-hidden="true"></i></span>';
         h.onclick=()=>{ openGroups.has(grp)?openGroups.delete(grp):openGroups.add(grp); render(); };
         list.appendChild(h); }
       if(!isOpen) continue;
@@ -679,9 +693,12 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
   }
 
   // 목록 보기: 단어가 많을 때는 '한 줄' 보기와 검색으로 스크롤을 줄임
-  let query="", viewMode = lsGet("first-words-view") || "", openGroups=null;
+  // 보기 기본값은 한 줄(예전 '카드' 선택은 무시하도록 새 저장 키 사용), 정렬 기본값은 분류별
+  let query="", viewMode = lsGet("first-words-view2") || "", openGroups=null, sortMode = lsGet("first-words-sort") || "cat";
+  const catIdx = w => { const i=CATS.indexOf(w.cat); return i<0 ? CATS.length : i; };
+  document.querySelectorAll(".sorttog button").forEach(b=>b.onclick=()=>{ sortMode=b.dataset.s; lsSet("first-words-sort", sortMode); openGroups=null; render(); });
   $("q").addEventListener("input", e=>{ query=e.target.value.trim().toLowerCase(); render(); });
-  document.querySelectorAll(".viewtog button").forEach(b=>b.onclick=()=>{ viewMode=b.dataset.v; lsSet("first-words-view", viewMode); render(); });
+  document.querySelectorAll(".viewtog button[data-v]").forEach(b=>b.onclick=()=>{ viewMode=b.dataset.v; lsSet("first-words-view2", viewMode); render(); });
 
   function renderRecent(){
     const r=$("recent");
@@ -862,7 +879,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
   })();
   $("tabLog").onclick=()=>tab("log",ORDER.indexOf(cur)>0?-1:0); $("tabList").onclick=()=>tab("list",cur==="log"?1:cur==="sum"?-1:0); $("tabSum").onclick=()=>tab("sum",cur==="sum"?0:1);
   $("recent").onclick=()=>tab("list",1);
-  function showList(f){ filter=f; catFilter=""; $("catFilter").value=""; $("catFilter").classList.remove("on");
+  function showList(f){ filter=f; catFilter="";
     document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed", x.dataset.f===f)); render(); tab("list",-1); }
 
   if(location.hash==="#summary") tab("sum"); else if(location.hash==="#list") tab("list");
