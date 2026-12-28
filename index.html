@@ -113,7 +113,9 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 
 .sortbar{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
 .sortbar .lbl{font-size:.8rem;color:var(--muted)}
-.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--field);border-radius:999px;padding:4px;gap:4px}
+.sortbar .lbl:not(:first-child){margin-left:8px}
+.sortbar select{width:auto;height:auto;border:0;border-radius:999px;padding:7px 26px 7px 12px;font-size:.85rem;background-color:var(--field);color:var(--btn);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--field);border-radius:999px;padding:4px;gap:4px}
 .filters button{border:0;background:none;border-radius:999px;padding:7px 4px;cursor:pointer;font-size:.9rem;color:var(--muted);white-space:nowrap}
 .filters button[aria-pressed="true"]{background:var(--paper);color:var(--btn);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .filters select{height:auto;border:0;border-radius:999px;padding:7px 22px 7px 10px;font-size:.9rem;color:var(--muted);background-color:transparent;background-position:calc(100% - 13px) 50%,calc(100% - 8px) 50%;text-overflow:ellipsis}
@@ -339,22 +341,22 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
         <button type="button" data-f="all" aria-pressed="true">전체</button>
         <button type="button" data-f="say" aria-pressed="false">말함</button>
         <button type="button" data-f="und" aria-pressed="false">알아들어요</button>
-        <select id="catFilter" aria-label="분류 선택"></select>
       </div>
       <div class="sortbar">
+        <span class="lbl">분류</span>
+        <select id="catFilter" aria-label="분류 선택"></select>
         <span class="lbl">정렬</span>
         <div class="viewtog sorttog" role="group" aria-label="정렬 방식">
           <button type="button" data-s="cat" aria-pressed="true">분류별</button>
           <button type="button" data-s="date" aria-pressed="false">날짜별</button>
         </div>
-        <span class="lbl" style="margin-left:auto">보기</span>
+      </div>
+      <div class="listtools">
+        <input type="search" id="q" placeholder="단어·뜻·메모 검색" aria-label="단어 검색" autocomplete="off">
         <div class="viewtog" role="group" aria-label="보기 방식">
           <button type="button" data-v="line" aria-pressed="true">한 줄</button>
           <button type="button" data-v="card" aria-pressed="false">카드</button>
         </div>
-      </div>
-      <div class="listtools">
-        <input type="search" id="q" placeholder="단어·뜻·메모 검색" aria-label="단어 검색" autocomplete="off">
       </div>
       <div class="listmeta num" id="listCount"></div>
       <div class="cards" id="list"></div>
