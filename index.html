@@ -155,6 +155,30 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .banner button.go{color:var(--btn);text-decoration:underline;text-underline-offset:3px}
 .listmeta{display:flex;justify-content:flex-end;font-size:.88rem;color:var(--muted);padding:6px 4px 0}
 
+.listtools{display:flex;gap:8px;align-items:center;margin-top:10px}
+.listtools input{flex:1;min-width:0;height:38px;border:1.5px solid transparent;background:var(--field);border-radius:999px;padding:0 14px;font-size:16px}
+.listtools input:focus{border-color:var(--btn);outline:none}
+.viewtog{display:flex;background:var(--field);border-radius:999px;padding:3px;gap:2px;flex:none}
+.viewtog button{border:0;background:none;border-radius:999px;padding:6px 11px;font-size:.85rem;color:var(--muted);cursor:pointer}
+.viewtog button[aria-pressed="true"]{background:var(--paper);color:var(--btn);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.cards.line{grid-template-columns:1fr;gap:0;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:0 14px}
+.cards.line .group{padding:12px 0 6px;font-size:.85rem;border-top:1px solid var(--line)}
+.cards.line .group:first-child{border-top:0}
+.group{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:var(--muted)}
+.group .gcount{display:inline-flex;align-items:center;gap:8px;font-size:.82rem}
+.gchev{width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin-top:-3px;transition:transform .15s}
+.group[aria-expanded="true"] .gchev{transform:rotate(-135deg);margin-top:3px}
+.cards.line .card{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 8px;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:none;padding:10px 0}
+.cards.line .group+.card{border-top:0}
+.cards.line .card:hover{background:none}
+.cards.line .card .word{font-size:1.05rem;max-width:60%}
+.cards.line .card .pron{font-size:.8rem;max-width:40%}
+.cards.line .card .memo{display:none}
+.cards.line .card .foot{margin:0 0 0 auto;padding:0;flex-wrap:nowrap}
+.cards.line .card .foot .tag{display:none}
+.cards.line .card .play{position:static;width:28px;height:28px;order:-1}
+.cards.line .card.has-audio .word{padding-right:0}
+.cards.line .empty{border:0}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:8px}
 .group{grid-column:1/-1;font-family:var(--hand);font-size:.95rem;color:var(--muted);padding-top:12px}
 .card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:16px 14px 12px;cursor:pointer;min-width:0;box-shadow:var(--shadow);color:var(--ink)}
@@ -180,6 +204,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .stat .chev{width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin-top:2px;align-self:center;transition:transform .15s}
 .stat[aria-expanded="true"] .chev{transform:rotate(-135deg);margin-top:6px;border-color:var(--btn)}
 .statlist{background:var(--field);border-radius:16px;padding:14px;margin-top:-4px}
+.statlist .wordcloud{max-height:240px;overflow-y:auto;overscroll-behavior:contain}
 .statlist .wordcloud span{background:var(--paper)}
 .stat b{font-family:var(--hand);font-weight:400;font-size:2.1rem;line-height:1;letter-spacing:-.03em}
 .stat:nth-child(1) b{color:var(--btn)}.stat:nth-child(2) b{color:var(--k-green)}.stat:nth-child(3) b{color:var(--k-red)}
@@ -312,6 +337,13 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
         <button type="button" data-f="say" aria-pressed="false">말함</button>
         <button type="button" data-f="und" aria-pressed="false">알아들어요</button>
         <select id="catFilter" aria-label="분류로 보기"></select>
+      </div>
+      <div class="listtools">
+        <input type="search" id="q" placeholder="단어·뜻·메모 검색" aria-label="단어 검색" autocomplete="off">
+        <div class="viewtog" role="group" aria-label="보기 방식">
+          <button type="button" data-v="line" aria-pressed="false">한 줄</button>
+          <button type="button" data-v="card" aria-pressed="true">카드</button>
+        </div>
       </div>
       <div class="listmeta num" id="listCount"></div>
       <div class="cards" id="list"></div>
@@ -600,19 +632,32 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
     const shown = words
       .filter(w => filter==="all" || (filter==="say" ? !!w.say : (!w.say && !!w.und)))
       .filter(w => !catFilter || (catFilter==="__none" ? !w.cat : w.cat===catFilter))
+      .filter(w => !query || [w.word,w.pron,w.memo].some(x=>x && x.toLowerCase().includes(query)))
       .sort((a,b)=> (isBefore(a)-isBefore(b)) || latest(b).localeCompare(latest(a)) || a.word.localeCompare(b.word,"ko"));
     $("listCount").textContent = shown.length+"개 단어";
     const list=$("list"); list.innerHTML="";
+    const v = viewMode || (words.length>=30 ? "line" : "card");
+    list.classList.toggle("line", v==="line");
+    document.querySelectorAll(".viewtog button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===v));
     if(!words.length){
       list.innerHTML = '<div class="empty"><div class="big">첫 단어를 기다리는 중</div><div class="small muted">처음이라면 ‘이미 하던 말’에 체크하고, 지금 하는 말부터 한꺼번에 적어두세요.</div></div>';
       return renderSummary();
     }
-    if(!shown.length){ list.innerHTML='<div class="empty small muted">이 조건에 맞는 단어가 없어요.</div>'; return renderSummary(); }
+    if(!shown.length){ list.innerHTML='<div class="empty small muted">'+(query?'‘'+esc(query)+'’에 맞는 단어가 없어요.':'이 조건에 맞는 단어가 없어요.')+'</div>'; return renderSummary(); }
     let lastGroup="";
+    const grpOf = w => isBefore(w) ? "before" : latest(w).slice(0,7);
+    const counts = {}; shown.forEach(w=>{ const g=grpOf(w); counts[g]=(counts[g]||0)+1; });
+    const groups = Object.keys(counts);
+    // 단어가 많으면 가장 최근 달만 펼쳐두고 나머지는 접어둠 (검색 중에는 모두 펼침)
+    if(openGroups===null) openGroups = new Set(words.length>=30 ? groups.slice(0,1) : groups);
     for(const w of shown){
-      const grp = isBefore(w) ? "before" : latest(w).slice(0,7);
-      if(grp!==lastGroup){ lastGroup=grp; const h=document.createElement("div"); h.className="group num";
-        h.textContent = grp==="before" ? "기록 시작 전부터 하던 말" : (+grp.slice(0,4))+"년 "+(+grp.slice(5,7))+"월"; list.appendChild(h); }
+      const grp = grpOf(w);
+      const isOpen = !!query || openGroups.has(grp);
+      if(grp!==lastGroup){ lastGroup=grp; const h=document.createElement("button"); h.type="button"; h.className="group num"; h.setAttribute("aria-expanded", isOpen);
+        h.innerHTML = '<span>'+(grp==="before" ? "기록 시작 전부터 하던 말" : (+grp.slice(0,4))+"년 "+(+grp.slice(5,7))+"월")+'</span><span class="gcount">'+counts[grp]+'개<i class="gchev" aria-hidden="true"></i></span>';
+        h.onclick=()=>{ openGroups.has(grp)?openGroups.delete(grp):openGroups.add(grp); render(); };
+        list.appendChild(h); }
+      if(!isOpen) continue;
       const b=document.createElement("div"); b.setAttribute("role","button"); b.tabIndex=0; b.className="card"+(w.say?" say":"")+(w.hasAudio?" has-audio":"");
       const d = w.say ? w.say : w.und, before = w.say ? w.sayBefore : w.undBefore;
       b.innerHTML =
@@ -632,6 +677,11 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
     }
     renderSummary();
   }
+
+  // 목록 보기: 단어가 많을 때는 '한 줄' 보기와 검색으로 스크롤을 줄임
+  let query="", viewMode = lsGet("first-words-view") || "", openGroups=null;
+  $("q").addEventListener("input", e=>{ query=e.target.value.trim().toLowerCase(); render(); });
+  document.querySelectorAll(".viewtog button").forEach(b=>b.onclick=()=>{ viewMode=b.dataset.v; lsSet("first-words-view", viewMode); render(); });
 
   function renderRecent(){
     const r=$("recent");
@@ -947,6 +997,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
   // ---------- 업데이트 소식 (반영된 내용만, 최신이 위) ----------
   // fromFeedback: true 이면 '의견 반영' 표시
   const CHANGELOG = [
+    {date:"2026-12-28", text:"단어가 많아져도 목록이 길어지지 않게 바꿨어요. 한 줄 보기, 검색, 달별 접기가 생겼어요.", fromFeedback:true},
     {date:"2026-11-07", text:"목소리 녹음을 최대 1분까지 할 수 있어요. 아기가 말할 때까지 기다리며 녹음해 두세요.", fromFeedback:true},
     {date:"2026-11-07", text:"설정이 새로워졌어요. 오른쪽 위 톱니바퀴에서 홈 화면 추가, 아기 정보, 백업, 의견 보내기를 한곳에서 찾을 수 있어요."},
     {date:"2026-11-07", text:"요약 탭의 숫자를 누르면 말하는 단어, 알아듣기만 하는 단어, 최근 30일 새로 말한 단어가 펼쳐져요."},
