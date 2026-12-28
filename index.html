@@ -146,6 +146,8 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .bubbles{display:flex;flex-direction:column;gap:8px;margin-top:2px}
 .bubbles:not(:has(.bubble:not([hidden]))){display:none}
 .bubbles.top{margin:0 0 10px}
+.warnbox{background:var(--btn-soft);border-radius:10px;padding:8px 10px}
+.listmeta .go{border:0;background:none;color:var(--btn);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:inherit;padding:0 2px}
 .bubble{position:relative;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 36px 10px 14px;font-size:.8rem;line-height:1.5;animation:bubIn .25s ease-out}
 .bubble p{margin:0}
 .bubble b{font-weight:400;color:var(--btn)}
@@ -294,6 +296,10 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
       <div class="bubble" id="newVerBubble" hidden role="status">
         <p><b>새 버전이 나왔어요.</b> 기록은 그대로 두고 화면만 새로 불러와요. <button type="button" class="go" id="newVerGo">지금 새로고침</button></p>
       </div>
+      <div class="bubble" id="emptyAppBubble" hidden role="status">
+        <p><b>사파리나 다른 브라우저에서 기록했나요?</b> 홈 화면 앱은 브라우저와 저장 공간이 따로라 기록이 보이지 않아요. 기록했던 브라우저에서 백업한 뒤 여기서 불러오면 옮겨져요. <button type="button" class="go" id="emptyAppGo">불러오기</button></p>
+        <button type="button" class="x" id="emptyAppClose" aria-label="안내 닫기">✕</button>
+      </div>
       <div class="bubble" id="updateBubble" hidden role="status">
         <p><span class="tag-b">업데이트 소식</span><span id="updateText"></span> <button type="button" class="go" id="updateMore">자세히</button></p>
         <button type="button" class="x" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
@@ -434,6 +440,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
       <p class="small muted" style="margin:0">홈 화면에 추가하면 앱처럼 쓸 수 있고, 오래 안 열어도 기록이 자동으로 지워지지 않아요.</p>
       <p class="small" style="margin:0"><span class="os">아이폰</span> 사파리 아래쪽 공유 버튼 <svg class="ic" viewBox="0 0 24 24" aria-label="공유"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg> → <b class="em">‘홈 화면에 추가’</b></p>
       <p class="small" style="margin:0"><span class="os">안드로이드</span> 크롬 오른쪽 위 메뉴(⋮) → <b class="em">‘홈 화면에 추가’</b> · 삼성 인터넷은 아래쪽 메뉴(≡) → ‘현재 페이지 추가’</p>
+      <p class="small warnbox" style="margin:0"><b>이미 기록이 있다면 먼저 백업하세요.</b> 아이폰은 홈 화면 앱과 사파리의 저장 공간이 따로라서, 홈 화면 앱에서는 사파리에 쓴 기록이 보이지 않아요. 사파리에서 <b>백업</b> → 홈 화면 앱에서 <b>불러오기</b>로 옮기면 돼요. 안드로이드도 기록한 브라우저와 다른 브라우저로 추가하면 같아요.</p>
     </div>
     </section>
 
@@ -662,6 +669,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
   function updateBadge(){}
 
   function render(){
+    if(words.length){ const eb=document.getElementById("emptyAppBubble"); if(eb) eb.hidden=true; }
     $("childName").textContent = child.name ? child.name+"의 말 수첩" : "우리 아기 말 수첩";
     $("childAge").textContent = ageText(child.birth);
     $("childLink").textContent = child.name ? "아기 정보 수정" : "아기 이름·생일 설정";
@@ -682,7 +690,13 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
       .sort((a,b)=> sortMode==="cat"
         ? (catIdx(a)-catIdx(b)) || latest(b).localeCompare(latest(a)) || a.word.localeCompare(b.word,"ko")
         : (isBefore(a)-isBefore(b)) || latest(b).localeCompare(latest(a)) || a.word.localeCompare(b.word,"ko"));
-    $("listCount").textContent = shown.length+"개 단어";
+    // 분류 하나만 보고 있을 때는 전체 개수도 함께 보여줘서, 다른 분류의 단어가 사라진 것처럼 보이지 않게 함
+    const inCat = byStatus.filter(w => !query || [w.word,w.pron,w.memo,w.react].some(x=>x && x.toLowerCase().includes(query))).length;
+    if(cf && inCat>shown.length){
+      const lbl = cf==="__none" ? "분류 없음" : cf;
+      $("listCount").innerHTML = esc(lbl)+" "+shown.length+"개 · 전체 "+inCat+'개 <button type="button" class="go" id="showAllCats">전체 보기</button>';
+      $("showAllCats").onclick=()=>{ catFilter=""; closedCats.clear(); openGroups=null; render(); };
+    } else $("listCount").textContent = shown.length+"개 단어";
     const list=$("list"); list.innerHTML="";
     const v = viewMode || "line";   // 기본값: 한 줄 보기
     list.classList.toggle("line", v==="line");
@@ -1064,8 +1078,13 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
     if(standalone || !mobile || lsGet("first-words-installHint2")==="off") return;
     const iosLine = "<span class=\"os\">아이폰</span> 사파리 아래쪽 공유 버튼 <svg class=\"ic\" viewBox=\"0 0 24 24\" aria-label=\"공유\"><path d=\"M12 3v12M8 7l4-4 4 4\"/><path d=\"M6 11H5v10h14V11h-1\"/></svg> → <b>‘홈 화면에 추가’</b>";
     const andLine = "<span class=\"os\">안드로이드</span> 크롬 오른쪽 위 메뉴(⋮) → <b>‘홈 화면에 추가’</b> · 삼성 인터넷은 아래쪽 메뉴(≡) → ‘현재 페이지 추가’";
+    const hasWords = words.length>0;
+    const warn = ios
+      ? "<b>이미 기록이 있다면 먼저 백업하세요.</b> 아이폰은 홈 화면 앱과 사파리의 저장 공간이 달라서, 추가한 앱에서는 지금 기록이 보이지 않아요. 백업 파일을 홈 화면 앱에서 불러오면 그대로 옮겨져요. <button type=\"button\" class=\"go\" id=\"installBackup\">백업하기</button>"
+      : "<b>이미 기록이 있다면 먼저 백업하세요.</b> 기록한 브라우저와 다른 브라우저로 추가하면 기록이 보이지 않아요. <button type=\"button\" class=\"go\" id=\"installBackup\">백업하기</button>";
     $("installText").innerHTML = "<b>홈 화면에 추가</b>하면 앱처럼 쓸 수 있고, 오래 안 열어도 기록이 지워지지 않아요."
-      + "<br>" + (ios ? iosLine : andLine);
+      + "<br>" + (ios ? iosLine : andLine) + (hasWords ? "<br>"+warn : "");
+    const bkBtn=$("installBackup"); if(bkBtn) bkBtn.onclick=()=>openSettings("backup");
     $("installBanner").hidden=false;
     // 안드로이드 크롬: 바로 설치 버튼
     window.addEventListener("beforeinstallprompt", e=>{
@@ -1076,6 +1095,14 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
     $("installClose").onclick=()=>{ $("installBanner").hidden=true; lsSet("first-words-installHint2","off"); showUpdateBubble(); };
   })();
   $("backupGo").onclick=()=>openSettings("backup");
+  // 홈 화면 앱으로 열었는데 기록이 하나도 없으면 → 브라우저에서 옮겨오는 방법 안내 (기록이 생기거나 닫으면 숨김)
+  (function(){
+    const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true;
+    if(!standalone || words.length || lsGet("first-words-emptyAppHint")==="off") return;
+    $("emptyAppBubble").hidden=false;
+    $("emptyAppGo").onclick=()=>openSettings("backup");
+    $("emptyAppClose").onclick=()=>{ $("emptyAppBubble").hidden=true; lsSet("first-words-emptyAppHint","off"); };
+  })();
 
   // ---------- 업데이트 소식 (반영된 내용만, 최신이 위) ----------
   // fromFeedback: true 이면 '의견 반영' 표시
@@ -1083,6 +1110,10 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
   // 규칙: 1.x.y — 세 번째 자리 = 작은 수정, 두 번째 자리 = 기능 추가·사용 흐름 변경, 첫 자리 = 저장 방식 등 큰 변경
   // 새 버전을 낼 때 맨 위에 한 덩어리를 추가하면 소식 카드·설정의 버전 표시가 함께 바뀜
   const CHANGELOG = [
+    {ver:"1.3.1", date:"2026-12-28", items:[
+      {text:"기록이 안 보이나요? 기록은 지워지지 않았어요. 목록에서 분류를 '전체 분류'로 바꾸면 모든 단어가 보여요. 다른 분류에 단어가 더 있으면 개수 옆에 '전체 보기'가 나와요."},
+      {text:"아이폰은 홈 화면 앱과 사파리의 저장 공간이 따로예요. 사파리에서 기록했다면 사파리에서 백업한 뒤 홈 화면 앱에서 불러오면 옮겨져요."},
+    ]},
     {ver:"1.3", date:"2026-12-28", items:[
       {text:"단어가 많아져도 목록이 길어지지 않아요. 처음부터 한 줄 보기로 보여주고, 분류별로 묶어서 접고 펼 수 있어요.", fromFeedback:true},
       {text:"목록에서 분류를 골라 볼 수 있어요. 처음엔 첫 분류만 보이고, '전체 분류'를 고르면 모두 펼쳐져요. 날짜별 정렬과 검색도 할 수 있어요."},
