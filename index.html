@@ -227,8 +227,12 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .changelog{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .changelog li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
 .changelog li:first-child{border-top:0;padding-top:2px}
-.changelog .d{font-size:.82rem;color:var(--muted);padding-top:2px;white-space:nowrap}
+.changelog .d{font-size:.85rem;color:var(--btn);padding-top:2px;white-space:nowrap;display:flex;flex-direction:column;line-height:1.3}
+.changelog .d small{font-size:.75rem;color:var(--muted)}
 .changelog .t{font-size:.95rem;line-height:1.5}
+.changelog .t p{margin:0 0 6px}.changelog .t p:last-child{margin:0}
+#setMenu[hidden]+.appver{display:none}
+.appver{margin:10px 0 0;text-align:center;font-size:.75rem;color:var(--muted)}
 .changelog .fb{display:inline-block;font-size:.72rem;color:var(--btn);background:var(--btn-soft);border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:1px}
 textarea{width:100%;border:1.5px solid transparent;background:var(--field);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.5;resize:vertical;min-height:100px;color:var(--ink)}
 textarea:focus{border-color:var(--btn);outline:none}
@@ -422,6 +426,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
       <button type="button" class="menurow" data-go="updates"><span><b>업데이트 소식</b><small id="logSub">반영된 내용</small></span><i class="go-arrow" aria-hidden="true">›</i></button>
       <button type="button" class="menurow" data-go="about"><span><b>서비스 안내</b><small>발달 평가 안내, 저장 방식</small></span><i class="go-arrow" aria-hidden="true">›</i></button>
     </nav>
+    <p class="appver num" id="appVer"></p>
 
     <section class="setpage" data-page="home" data-title="홈 화면에 추가" hidden>
 
@@ -540,8 +545,15 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
   let filter = "all", catFilter = null, status = "say", inCat = "", edCat = "", editingId = null, delArmed = false;
   const LS = "first-words-v1";
 
-  function lsLoad(){ try{ const j=JSON.parse(localStorage.getItem(LS)||"null"); if(j){ words=j.words||[]; child=j.child||child; } }catch(e){} }
-  function lsSave(){ try{ localStorage.setItem(LS, JSON.stringify({words, child})); }catch(e){ toast("이 브라우저에 저장하지 못했어요. 사생활 보호 모드인지 확인해 주세요."); } }
+  // 저장 데이터 형식 버전: 저장 구조를 바꿀 때 DATA_VER를 올리고 migrate()에 변환 단계를 추가 (기존 기록은 지우지 않고 변환)
+  const DATA_VER = 1;
+  function migrate(j){
+    let v=j.dataVer||0;
+    if(v<1){ v=1; }  // 0→1: 형식 변화 없음, 버전 표시만 추가
+    j.dataVer=v; return j;
+  }
+  function lsLoad(){ try{ let j=JSON.parse(localStorage.getItem(LS)||"null"); if(j){ const old=j.dataVer||0; j=migrate(j); words=j.words||[]; child=j.child||child; if(old!==j.dataVer) lsSave(); } }catch(e){} }
+  function lsSave(){ try{ localStorage.setItem(LS, JSON.stringify({dataVer:DATA_VER, words, child})); }catch(e){ toast("이 브라우저에 저장하지 못했어요. 사생활 보호 모드인지 확인해 주세요."); } }
   lsLoad();
 
   function saveWord(w){ const i=words.findIndex(x=>x.id===w.id); if(i<0) words.push(w); else words[i]=w; lsSave(); render(); askPersist(); }
@@ -999,7 +1011,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
     if($("bkAudio").checked){
       for(const w of words.filter(x=>x.hasAudio)){ try{ const b=await audioDB.get(w.id); if(b) audio[w.id]={type:b.type,b64:await toB64(b)}; }catch(e){} }
     }
-    const blob=new Blob([JSON.stringify({app:"baby-words",version:2,exported:today(),child,words,audio})],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({app:"baby-words",version:2,dataVer:DATA_VER,appVer:APP_VERSION,exported:today(),child,words,audio})],{type:"application/json"});
     lsSet("first-words-lastBackup", today()); renderBanners();
     const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="말수첩-백업-"+today()+".json";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -1007,7 +1019,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
   $("importFile").addEventListener("change", async e=>{
     const f=e.target.files[0]; if(!f) return;
     try{
-      const j=JSON.parse(await f.text());
+      const j=migrate(JSON.parse(await f.text()));
       if(!Array.isArray(j.words)) throw 0;
       const byWord=new Map(words.map(w=>[w.word,w]));
       for(const w of j.words){
@@ -1067,31 +1079,49 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
 
   // ---------- 업데이트 소식 (반영된 내용만, 최신이 위) ----------
   // fromFeedback: true 이면 '의견 반영' 표시
+  // ---------- 버전 & 업데이트 소식 ----------
+  // 규칙: 1.x.y — 세 번째 자리 = 작은 수정, 두 번째 자리 = 기능 추가·사용 흐름 변경, 첫 자리 = 저장 방식 등 큰 변경
+  // 새 버전을 낼 때 맨 위에 한 덩어리를 추가하면 소식 카드·설정의 버전 표시가 함께 바뀜
   const CHANGELOG = [
-    {date:"2026-11-07", text:"목소리 녹음을 최대 1분까지 할 수 있어요. 아기가 말할 때까지 기다리며 녹음해 두세요.", fromFeedback:true},
-    {date:"2026-11-07", text:"설정이 새로워졌어요. 오른쪽 위 톱니바퀴에서 홈 화면 추가, 아기 정보, 백업, 의견 보내기를 한곳에서 찾을 수 있어요."},
-    {date:"2026-11-07", text:"요약 탭의 숫자를 누르면 말하는 단어, 알아듣기만 하는 단어, 최근 30일 새로 말한 단어가 펼쳐져요."},
-    {date:"2026-11-06", text:"단어마다 메모를 남길 수 있어요. 목록에서 단어 카드를 누르면 메모 칸이 있어요."},
-    {date:"2026-10-28", text:"우리 아기 말 수첩을 처음 공개했어요. 아기 말과 뜻 기록, 목소리 녹음, 검진용 요약을 쓸 수 있어요."},
+    {ver:"1.2", date:"2026-11-07", items:[
+      {text:"목소리 녹음을 최대 1분까지 할 수 있어요. 아기가 말할 때까지 기다리며 녹음해 두세요.", fromFeedback:true},
+      {text:"설정이 새로워졌어요. 오른쪽 위 톱니바퀴에서 홈 화면 추가, 아기 정보, 백업, 의견 보내기를 한곳에서 찾을 수 있어요."},
+      {text:"요약 탭의 숫자를 누르면 말하는 단어, 알아듣기만 하는 단어, 최근 30일 새로 말한 단어가 펼쳐져요."},
+    ]},
+    {ver:"1.1", date:"2026-11-06", items:[
+      {text:"단어마다 메모를 남길 수 있어요. 목록에서 단어 카드를 누르면 메모 칸이 있어요."},
+    ]},
+    {ver:"1.0", date:"2026-10-28", items:[
+      {text:"우리 아기 말 수첩을 처음 공개했어요. 아기 말과 뜻 기록, 목소리 녹음, 검진용 요약을 쓸 수 있어요."},
+    ]},
   ];
+  const APP_VERSION = CHANGELOG.length ? CHANGELOG[0].ver : "1.0";
   (function(){
-    const ul=$("changelog"), more=$("logMore"), SHOW=3;
-    const row=c=>'<li><span class="d num">'+fmtShort(c.date)+'</span><span class="t">'+esc(c.text)+(c.fromFeedback?'<span class="fb">의견 반영</span>':'')+'</span></li>';
+    const ul=$("changelog"), more=$("logMore"), SHOW=2;
+    const row=r=>'<li><span class="d num">v'+esc(r.ver)+'<small>'+fmtShort(r.date)+'</small></span><div class="t">'+
+      r.items.map(c=>'<p>'+esc(c.text)+(c.fromFeedback?'<span class="fb">의견 반영</span>':'')+'</p>').join("")+'</div></li>';
     const draw=all=>{ ul.innerHTML=(all?CHANGELOG:CHANGELOG.slice(0,SHOW)).map(row).join(""); more.hidden = all || CHANGELOG.length<=SHOW; };
     more.onclick=()=>draw(true);
     if(!CHANGELOG.length) $("logPanel").hidden=true; else draw(false);
-    $("logSub").textContent = CHANGELOG.length ? "최근 소식 "+fmtShort(CHANGELOG[0].date) : "아직 없어요";
+    $("logSub").textContent = CHANGELOG.length ? "v"+APP_VERSION+" · "+fmtShort(CHANGELOG[0].date) : "아직 없어요";
+    $("appVer").textContent = "버전 "+APP_VERSION;
   })();
 
-  // ---------- 업데이트 말풍선 (새 소식이 있을 때 한 번) ----------
+  // ---------- 업데이트 말풍선 (새 버전 소식이 있을 때 한 번) ----------
+  const seenKey=r=>"v"+r.ver;
+  function updateSeen(){
+    if(!CHANGELOG.length) return true;
+    const r=CHANGELOG[0], v=lsGet("first-words-logSeen");
+    // 예전 방식(날짜|문구)으로 닫아둔 사용자는 그 소식을 본 것으로 처리
+    return v===seenKey(r) || r.items.some(c=>v===r.date+"|"+c.text);
+  }
   function showUpdateBubble(){
-    if(!CHANGELOG.length) return;
-    const latest=CHANGELOG[0];
-    if(lsGet("first-words-logSeen")===latest.date+"|"+latest.text) return;
-    $("updateText").textContent = fmtShort(latest.date)+" "+latest.text;
+    if(updateSeen()) return;
+    const r=CHANGELOG[0];
+    $("updateText").textContent = "v"+r.ver+" · "+r.items[0].text+(r.items.length>1?" 외 "+(r.items.length-1)+"가지":"");
     $("updateBubble").hidden=false;
   }
-  function closeUpdate(){ $("updateBubble").hidden=true; if(CHANGELOG.length) lsSet("first-words-logSeen", CHANGELOG[0].date+"|"+CHANGELOG[0].text); }
+  function closeUpdate(){ $("updateBubble").hidden=true; if(CHANGELOG.length) lsSet("first-words-logSeen", seenKey(CHANGELOG[0])); }
   $("updateClose").onclick=closeUpdate;
   $("updateMore").onclick=()=>{ closeUpdate(); openSettings("updates"); };
   showUpdateBubble();
