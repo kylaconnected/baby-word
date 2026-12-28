@@ -111,10 +111,12 @@ input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visi
 .add .row{gap:8px}
 .badge{font-size:.8rem;background:var(--field);color:var(--ink);border-radius:999px;padding:1px 9px}
 
-.sortbar{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+.sortbar{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:nowrap}
+.sortbar select{flex:1;min-width:0}
+.sortbar .sorttog{flex:none}
 .sortbar .lbl{font-size:.8rem;color:var(--muted)}
 .sortbar .lbl:not(:first-child){margin-left:8px}
-.sortbar select{width:auto;height:auto;border:0;border-radius:999px;padding:7px 26px 7px 12px;font-size:.85rem;background-color:var(--field);color:var(--btn);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%}
+.sortbar select{height:auto;border:0;border-radius:999px;padding:7px 26px 7px 12px;font-size:.85rem;background-color:var(--field);color:var(--btn);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%}
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--field);border-radius:999px;padding:4px;gap:4px}
 .filters button{border:0;background:none;border-radius:999px;padding:7px 4px;cursor:pointer;font-size:.9rem;color:var(--muted);white-space:nowrap}
 .filters button[aria-pressed="true"]{background:var(--paper);color:var(--btn);box-shadow:0 1px 3px rgba(0,0,0,.08)}
