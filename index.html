@@ -341,8 +341,8 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
       <div class="listtools">
         <input type="search" id="q" placeholder="단어·뜻·메모 검색" aria-label="단어 검색" autocomplete="off">
         <div class="viewtog" role="group" aria-label="보기 방식">
-          <button type="button" data-v="line" aria-pressed="false">한 줄</button>
-          <button type="button" data-v="card" aria-pressed="true">카드</button>
+          <button type="button" data-v="line" aria-pressed="true">한 줄</button>
+          <button type="button" data-v="card" aria-pressed="false">카드</button>
         </div>
       </div>
       <div class="listmeta num" id="listCount"></div>
@@ -636,7 +636,7 @@ pre.copy{max-height:200px;overflow-y:auto;white-space:pre-wrap;background:var(--
       .sort((a,b)=> (isBefore(a)-isBefore(b)) || latest(b).localeCompare(latest(a)) || a.word.localeCompare(b.word,"ko"));
     $("listCount").textContent = shown.length+"개 단어";
     const list=$("list"); list.innerHTML="";
-    const v = viewMode || (words.length>=30 ? "line" : "card");
+    const v = viewMode || "line";   // 기본값: 한 줄 보기
     list.classList.toggle("line", v==="line");
     document.querySelectorAll(".viewtog button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===v));
     if(!words.length){
